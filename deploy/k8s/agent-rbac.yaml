@@ -1,0 +1,44 @@
+# Least-privilege RBAC for the Aegis agent.
+#
+# This is a load-bearing guardrail: even if the LLM were fully compromised, the
+# agent's service account can ONLY touch deployments in the `aegis` namespace,
+# and only the verbs needed to roll back / scale / restart. No cluster-wide
+# access, no secrets, no other namespaces, no delete on workloads.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: aegis-agent
+  namespace: aegis
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: aegis-agent
+  namespace: aegis
+rules:
+  # Read + patch deployments (rollback / restart / scale) — no delete.
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+  # Read replicasets to find the last-known-good revision for a rollback.
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list"]
+  # Read-only on pods/events for evidence gathering.
+  - apiGroups: [""]
+    resources: ["pods", "events"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: aegis-agent
+  namespace: aegis
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: aegis-agent
+subjects:
+  - kind: ServiceAccount
+    name: aegis-agent
+    namespace: aegis

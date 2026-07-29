@@ -1,0 +1,19 @@
+# "Latency from a downstream dependency" scenario (agent disables a feature flag).
+# Uses Chaos Mesh to inject network delay into the demo-app pods.
+# Requires Chaos Mesh: https://chaos-mesh.org
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: demo-app-latency
+  namespace: aegis
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces: [aegis]
+    labelSelectors: { app: demo-app }
+  delay:
+    latency: "1500ms"
+    jitter: "200ms"
+    correlation: "50"
+  duration: "10m"

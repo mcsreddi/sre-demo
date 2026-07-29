@@ -1,0 +1,15 @@
+# "Pods dying / instability" scenario (agent restarts or scales out).
+# Chaos Mesh PodChaos that kills a demo-app pod periodically.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: demo-app-pod-kill
+  namespace: aegis
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [aegis]
+    labelSelectors: { app: demo-app }
+  scheduler:
+    cron: "@every 60s"

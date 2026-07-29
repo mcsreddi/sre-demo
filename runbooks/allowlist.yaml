@@ -1,0 +1,82 @@
+# Aegis runbook allowlist.
+#
+# This file IS the agent's action space. The LLM may only return one of these
+# `id`s. It can never emit a freehand kubectl command that gets executed.
+# Each runbook declares a single, parameterised, reversible operation plus the
+# guardrail policy that applies to it.
+#
+# Fields:
+#   id            stable identifier the LLM selects
+#   summary       human description (also shown to the LLM)
+#   action        one of: rollback | scale | restart | set_replicas | feature_flag
+#   risk          low | medium | high  (high => requires human approval)
+#   reversible    whether the action can be undone automatically
+#   params        action-specific parameters with safe bounds
+#   applies_when  free-text hints the LLM uses to match symptoms (advisory only)
+
+version: 1
+defaults:
+  namespace: aegis
+  max_actions_per_incident: 1
+  cooldown_seconds: 300
+  escalate_after_failures: 2
+
+runbooks:
+  - id: rollback_last_good
+    summary: Roll a Deployment back to its previous (last-known-good) revision.
+    action: rollback
+    risk: medium
+    reversible: true
+    params:
+      target_kind: Deployment
+    applies_when: >
+      Error rate or latency jumped right after a new rollout / image change.
+      Best for "bad deploy" symptoms where a previous revision was healthy.
+
+  - id: restart_rollout
+    summary: Restart a Deployment's pods (rolling restart) to clear transient state.
+    action: restart
+    risk: low
+    reversible: true
+    params:
+      target_kind: Deployment
+    applies_when: >
+      Symptoms look like stuck connections, leaked file descriptors, or a hung
+      worker that a fresh process would clear. Use when there is no recent deploy.
+
+  - id: scale_out
+    summary: Increase replica count to absorb load or dilute a slow/leaking pod.
+    action: set_replicas
+    risk: low
+    reversible: true
+    params:
+      target_kind: Deployment
+      min_replicas: 1
+      max_replicas: 6
+      delta: 2
+    applies_when: >
+      Saturation, OOMKills climbing, or latency from per-pod resource pressure.
+
+  - id: disable_feature_flag
+    summary: Turn off a feature flag (POST /admin/fault/none) to shed a bad code path.
+    action: feature_flag
+    risk: low
+    reversible: true
+    params:
+      endpoint: /admin/fault/none
+    applies_when: >
+      A specific code path / dependency call is the suspected cause and can be
+      disabled without a redeploy (e.g. latency from a downstream call).
+
+  - id: scale_to_zero_and_page
+    summary: Scale a Deployment to zero to stop a runaway, and page a human.
+    action: set_replicas
+    risk: high          # high risk => approval gate ALWAYS required
+    reversible: true
+    params:
+      target_kind: Deployment
+      min_replicas: 0
+      max_replicas: 0
+    applies_when: >
+      Last resort containment for a service actively causing damage. Never taken
+      automatically — always requires human approval.

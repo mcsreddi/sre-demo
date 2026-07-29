@@ -1,0 +1,75 @@
+# SLO + multi-window, multi-burn-rate alerting (Google SRE workbook style).
+#
+# SLO: 99.5% of GET /work succeed over 30 days  => error budget = 0.5%.
+# We alert on TWO burn rates so we catch fast-burning outages quickly AND
+# slow-burning degradations without being noisy:
+#   * fast: 14.4x burn over 5m AND 1h   (budget gone in ~2 days) -> page
+#   * slow: 6x   burn over 30m AND 6h   (budget gone in ~5 days) -> page
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: demo-app-slo
+  namespace: aegis
+  labels: { release: kps, role: alert-rules }
+spec:
+  groups:
+    - name: demo-app.sli
+      interval: 15s
+      rules:
+        # Error ratio over several windows (the SLI = failures / total).
+        - record: job:slo_errors:ratio_rate5m
+          expr: |
+            sum(rate(app_requests_total{code="500"}[5m]))
+            / clamp_min(sum(rate(app_requests_total[5m])), 1)
+        - record: job:slo_errors:ratio_rate1h
+          expr: |
+            sum(rate(app_requests_total{code="500"}[1h]))
+            / clamp_min(sum(rate(app_requests_total[1h])), 1)
+        - record: job:slo_errors:ratio_rate30m
+          expr: |
+            sum(rate(app_requests_total{code="500"}[30m]))
+            / clamp_min(sum(rate(app_requests_total[30m])), 1)
+        - record: job:slo_errors:ratio_rate6h
+          expr: |
+            sum(rate(app_requests_total{code="500"}[6h]))
+            / clamp_min(sum(rate(app_requests_total[6h])), 1)
+
+    - name: demo-app.burnrate
+      rules:
+        - alert: HighErrorBudgetBurn
+          # 0.005 = error budget (1 - 0.995 SLO).  14.4 = fast-burn multiplier.
+          expr: |
+            job:slo_errors:ratio_rate5m  > (14.4 * 0.005)
+            and
+            job:slo_errors:ratio_rate1h  > (14.4 * 0.005)
+          for: 2m
+          labels:
+            severity: page
+            service: demo-app
+            namespace: aegis
+            burn: fast
+          annotations:
+            summary: "demo-app burning error budget fast (14.4x over 5m & 1h)"
+
+        - alert: SlowErrorBudgetBurn
+          expr: |
+            job:slo_errors:ratio_rate30m > (6 * 0.005)
+            and
+            job:slo_errors:ratio_rate6h  > (6 * 0.005)
+          for: 15m
+          labels:
+            severity: page
+            service: demo-app
+            namespace: aegis
+            burn: slow
+          annotations:
+            summary: "demo-app burning error budget slowly (6x over 30m & 6h)"
+
+        - alert: HighLatency
+          expr: |
+            histogram_quantile(0.95,
+              sum(rate(app_request_duration_seconds_bucket[5m])) by (le)) > 1
+          for: 5m
+          labels: { severity: page, service: demo-app, namespace: aegis }
+          annotations:
+            summary: "demo-app p95 latency above 1s"

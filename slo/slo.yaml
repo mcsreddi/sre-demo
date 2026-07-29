@@ -1,0 +1,21 @@
+# Optional: declarative SLO via Pyrra (https://github.com/pyrra-dev/pyrra).
+# Pyrra generates the multi-window burn-rate recording + alerting rules for you
+# from this single spec — a cleaner alternative to hand-writing prometheus-rules.yaml.
+#
+# Install Pyrra, then: kubectl apply -f slo/slo.yaml
+apiVersion: pyrra.dev/v1alpha1
+kind: ServiceLevelObjective
+metadata:
+  name: demo-app-availability
+  namespace: aegis
+  labels: { app: demo-app }
+spec:
+  target: "99.5"            # 99.5% success over the window
+  window: 30d
+  description: 99.5% of GET /work requests succeed over 30 days.
+  indicator:
+    ratio:
+      errors:
+        metric: app_requests_total{code="500"}
+      total:
+        metric: app_requests_total

@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Env / secrets
+.env
+*.local
+
+# Audit output
+audit/
+postmortems/*.md
+!postmortems/.gitkeep
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

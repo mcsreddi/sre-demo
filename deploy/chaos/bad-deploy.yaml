@@ -1,0 +1,35 @@
+# "Bad deploy" scenario — the cleanest demo (agent rolls back).
+#
+# This ships a broken revision by flipping the app into error mode. Because it's
+# a new rollout, the agent should diagnose "bad deploy" and pick rollback_last_good.
+# (Roll the deployment forward first so a previous good revision exists:
+#   kubectl -n aegis rollout history deployment/demo-app)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-app
+  namespace: aegis
+  labels: { app: demo-app }
+  annotations:
+    aegis.dev/scenario: "bad-deploy"
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: demo-app }
+  template:
+    metadata:
+      labels: { app: demo-app }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8080" }
+    spec:
+      containers:
+        - name: demo-app
+          image: aegis/app:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8080 }]
+          env:
+            - { name: FAULT, value: "errors" }       # <-- the "bug" in this release
+            - { name: ERROR_RATE, value: "0.5" }
+            - { name: OTEL_SERVICE_NAME, value: demo-app }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits:   { cpu: 250m, memory: 128Mi }

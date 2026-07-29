@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: lint + simulate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff pyyaml
+          # runtime deps needed to import the agent package (LLM/k8s clients are optional at import time)
+          pip install fastapi "uvicorn[standard]"
+
+      - name: Lint (ruff)
+        run: ruff check agent app
+
+      - name: Byte-compile
+        run: python -m compileall -q agent app/main.py
+
+      - name: Run incident simulations (offline stub planner)
+        env:
+          AEGIS_LLM: stub
+        run: |
+          set -e
+          for scenario in bad_deploy latency memory_leak misdiagnose_trap; do
+            echo "::group::simulate $scenario"
+            python -m agent --simulate "$scenario"
+            echo "::endgroup::"
+          done
+
+      - name: Score the agent (accuracy must be 100%)
+        env:
+          AEGIS_LLM: stub
+        run: |
+          python -m agent.experiment --runs 10 | tee summary.txt
+          grep -q "remediation accuracy (right call): 100%" summary.txt
+
+      - name: Validate Kubernetes manifests
+        uses: docker://ghcr.io/yannh/kubeconform:latest
+        with:
+          args: >-
+            -strict -ignore-missing-schemas -summary
+            deploy/k8s/namespace.yaml
+            deploy/k8s/app.yaml
+            deploy/k8s/agent.yaml
+            deploy/k8s/agent-rbac.yaml

@@ -1,0 +1,100 @@
+<svg viewBox="0 0 1040 660" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Aegis architecture</title>
+  <desc id="d">A guardrailed AI incident responder for Kubernetes: telemetry flows to observability, SLO burn-rate alerts fire the agent, the agent remediates through guardrails into the Kubernetes API.</desc>
+  <rect width="1040" height="660" fill="#0f1117"/>
+
+  <!-- Title -->
+  <text x="40" y="48" fill="#f5f6f8" font-size="28" font-weight="700">Aegis</text>
+  <text x="128" y="48" fill="#9aa3b2" font-size="17" font-weight="500">— A Guardrailed AI Incident Responder for Kubernetes</text>
+
+  <!-- Workload -->
+  <rect x="380" y="78" width="280" height="62" rx="10" fill="#1b2030" stroke="#2d3550"/>
+  <text x="520" y="104" fill="#f5f6f8" font-size="16" font-weight="600" text-anchor="middle">Demo workload</text>
+  <text x="520" y="125" fill="#9aa3b2" font-size="13" text-anchor="middle">intentionally breakable service · OTel SDK</text>
+
+  <!-- telemetry arrows down -->
+  <path d="M520 140 L520 172" stroke="#4a5570" stroke-width="2"/>
+  <text x="540" y="162" fill="#7f8a9e" font-size="12">telemetry</text>
+
+  <!-- Observability row -->
+  <g>
+    <rect x="120" y="178" width="220" height="60" rx="10" fill="#13233a" stroke="#1f3a5f"/>
+    <text x="230" y="204" fill="#cfe2ff" font-size="15" font-weight="600" text-anchor="middle">Prometheus</text>
+    <text x="230" y="224" fill="#8aa6c8" font-size="12" text-anchor="middle">metrics + SLO rules</text>
+
+    <rect x="410" y="178" width="220" height="60" rx="10" fill="#13233a" stroke="#1f3a5f"/>
+    <text x="520" y="204" fill="#cfe2ff" font-size="15" font-weight="600" text-anchor="middle">Tempo / Jaeger</text>
+    <text x="520" y="224" fill="#8aa6c8" font-size="12" text-anchor="middle">traces</text>
+
+    <rect x="700" y="178" width="220" height="60" rx="10" fill="#13233a" stroke="#1f3a5f"/>
+    <text x="810" y="204" fill="#cfe2ff" font-size="15" font-weight="600" text-anchor="middle">Loki</text>
+    <text x="810" y="224" fill="#8aa6c8" font-size="12" text-anchor="middle">logs</text>
+  </g>
+
+  <!-- Alertmanager -->
+  <rect x="120" y="272" width="220" height="58" rx="10" fill="#2a1f10" stroke="#5a4012"/>
+  <text x="230" y="297" fill="#ffd98a" font-size="15" font-weight="600" text-anchor="middle">Alertmanager</text>
+  <text x="230" y="316" fill="#c9a55f" font-size="12" text-anchor="middle">multi-window burn-rate</text>
+  <path d="M230 238 L230 272" stroke="#4a5570" stroke-width="2"/>
+
+  <!-- webhook arrow to agent -->
+  <path d="M340 301 L405 301" stroke="#caa14a" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="372" y="293" fill="#c9a55f" font-size="11" text-anchor="middle">webhook</text>
+
+  <!-- evidence arrows from traces/logs to agent -->
+  <path d="M520 238 L520 268 L470 268" stroke="#4a5570" stroke-width="1.6" fill="none" marker-end="url(#arrowdim)"/>
+  <path d="M810 238 L810 360 L735 360" stroke="#4a5570" stroke-width="1.6" fill="none" marker-end="url(#arrowdim)"/>
+  <text x="600" y="262" fill="#7f8a9e" font-size="11">evidence</text>
+
+  <!-- AEGIS AGENT box -->
+  <rect x="410" y="272" width="320" height="226" rx="12" fill="#16120a" stroke="#7a5a18" stroke-width="2"/>
+  <text x="570" y="300" fill="#ffcf66" font-size="17" font-weight="700" text-anchor="middle">AEGIS AGENT</text>
+  <g fill="#e7dcc4" font-size="12.5">
+    <text x="432" y="328">1 · Gather evidence (PromQL / traces / logs)</text>
+    <text x="432" y="352">2 · LLM root-cause hypothesis</text>
+    <text x="432" y="376">3 · Select runbook from ALLOWLIST</text>
+    <text x="432" y="400">4 · Dry-run → guardrail check</text>
+    <text x="432" y="424">5 · Execute or escalate to human</text>
+    <text x="432" y="448">6 · Verify recovery vs SLO</text>
+    <text x="432" y="472">7 · Auto-write postmortem</text>
+  </g>
+
+  <!-- Guardrails callout -->
+  <rect x="770" y="272" width="240" height="120" rx="10" fill="#1a1024" stroke="#52306e"/>
+  <text x="890" y="297" fill="#e3c2ff" font-size="14" font-weight="700" text-anchor="middle">Guardrails</text>
+  <g fill="#c7a9e0" font-size="11.5">
+    <text x="786" y="320">• Least-privilege RBAC</text>
+    <text x="786" y="340">• Runbook allowlist (no freehand)</text>
+    <text x="786" y="360">• Server-side dry-run + diff</text>
+    <text x="786" y="380">• Auto-escalate after 2 fails</text>
+  </g>
+  <path d="M730 360 L770 350" stroke="#6b46a0" stroke-width="1.6" marker-end="url(#arrowpurp)"/>
+
+  <!-- Kubernetes API -->
+  <rect x="410" y="540" width="320" height="58" rx="10" fill="#13233a" stroke="#1f3a5f"/>
+  <text x="570" y="565" fill="#cfe2ff" font-size="15" font-weight="600" text-anchor="middle">Kubernetes API server</text>
+  <text x="570" y="585" fill="#8aa6c8" font-size="12" text-anchor="middle">allowlisted actions only · rollback / scale / restart</text>
+  <path d="M570 498 L570 540" stroke="#caa14a" stroke-width="2.4" marker-end="url(#arrow)"/>
+  <text x="590" y="524" fill="#c9a55f" font-size="11">remediate</text>
+
+  <!-- Chaos Mesh -->
+  <rect x="770" y="540" width="240" height="58" rx="10" fill="#2a1018" stroke="#6e2030"/>
+  <text x="890" y="565" fill="#ffb3bf" font-size="14" font-weight="600" text-anchor="middle">Chaos Mesh</text>
+  <text x="890" y="584" fill="#cf8a96" font-size="12" text-anchor="middle">injects failure (demo trigger)</text>
+  <path d="M770 569 L662 569" stroke="#a33f50" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrowred)"/>
+
+  <!-- Grafana -->
+  <rect x="120" y="540" width="220" height="58" rx="10" fill="#2a1f10" stroke="#5a4012"/>
+  <text x="230" y="565" fill="#ffd98a" font-size="14" font-weight="600" text-anchor="middle">Grafana</text>
+  <text x="230" y="584" fill="#c9a55f" font-size="12" text-anchor="middle">the dashboard you record</text>
+
+  <!-- legend -->
+  <text x="40" y="630" fill="#5f6b7e" font-size="11.5">Blue = observability   ·   Amber = alerting / agent flow   ·   Purple = guardrails   ·   Red = chaos injection</text>
+
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="#caa14a"/></marker>
+    <marker id="arrowdim" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#4a5570"/></marker>
+    <marker id="arrowpurp" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#6b46a0"/></marker>
+    <marker id="arrowred" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#a33f50"/></marker>
+  </defs>
+</svg>

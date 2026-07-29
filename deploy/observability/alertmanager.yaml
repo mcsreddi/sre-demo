@@ -1,0 +1,22 @@
+# Route firing 'page' alerts to the Aegis agent webhook.
+# Apply as the kube-prometheus-stack Alertmanager config (or merge into yours).
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: aegis-route
+  namespace: aegis
+  labels: { release: kps }
+spec:
+  route:
+    receiver: aegis-agent
+    groupBy: ["alertname", "service"]
+    groupWait: 10s
+    groupInterval: 30s
+    repeatInterval: 5m
+    matchers:
+      - { name: severity, value: page }
+  receivers:
+    - name: aegis-agent
+      webhookConfigs:
+        - url: http://aegis-agent.aegis.svc:8090/alert
+          sendResolved: false

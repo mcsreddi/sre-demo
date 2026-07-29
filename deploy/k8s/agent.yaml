@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aegis-agent
+  namespace: aegis
+  labels: { app: aegis-agent }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: aegis-agent }
+  template:
+    metadata:
+      labels: { app: aegis-agent }
+    spec:
+      serviceAccountName: aegis-agent      # least-privilege SA from agent-rbac.yaml
+      containers:
+        - name: agent
+          image: aegis/agent:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8090 }]
+          env:
+            - { name: PROM_URL, value: "http://kps-kube-prometheus-stack-prometheus:9090" }
+            - { name: AEGIS_LLM, value: "auto" }   # uses API key if present, else stub
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef: { name: aegis-llm, key: ANTHROPIC_API_KEY, optional: true }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aegis-agent
+  namespace: aegis
+spec:
+  selector: { app: aegis-agent }
+  ports: [{ port: 8090, targetPort: 8090 }]
