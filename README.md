@@ -1,10 +1,8 @@
 # Aegis 🛡️
 
-[![CI](https://github.com/YOUR_GH_USERNAME/aegis/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_GH_USERNAME/aegis/actions/workflows/ci.yml)
+[![CI](https://github.com/mcsreddi/sre-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/mcsreddi/sre-demo/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.11-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
-
-> Replace `YOUR_GH_USERNAME` above with your GitHub username after you push, and the badge goes live.
 
 **A guardrailed AI incident responder for Kubernetes.** It detects incidents from SLO burn-rate alerts, diagnoses root cause from metrics/logs/traces, and remediates — but only through an auditable allowlist with dry-run validation and human escalation. The interesting problem here is **trust**, not the LLM.
 
